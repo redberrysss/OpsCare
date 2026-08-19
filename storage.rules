@@ -1,0 +1,13 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() { return request.auth != null; }
+    function ownOrg(orgId) { return signedIn() && request.auth.token.organizationId == orgId; }
+    function validImage() { return request.resource.size < 10 * 1024 * 1024
+      && request.resource.contentType.matches('image/(jpeg|png|webp)'); }
+    match /organizations/{orgId}/{path=**} {
+      allow read: if ownOrg(orgId);
+      allow write: if ownOrg(orgId) && validImage();
+    }
+  }
+}

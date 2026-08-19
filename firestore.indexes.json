@@ -1,0 +1,5 @@
+{"indexes":[
+  {"collectionGroup":"tickets","queryScope":"COLLECTION","fields":[{"fieldPath":"organizationId","order":"ASCENDING"},{"fieldPath":"createdAt","order":"DESCENDING"}]},
+  {"collectionGroup":"tickets","queryScope":"COLLECTION","fields":[{"fieldPath":"organizationId","order":"ASCENDING"},{"fieldPath":"status","order":"ASCENDING"},{"fieldPath":"createdAt","order":"DESCENDING"}]},
+  {"collectionGroup":"tickets","queryScope":"COLLECTION","fields":[{"fieldPath":"assignedTechnicianId","order":"ASCENDING"},{"fieldPath":"status","order":"ASCENDING"},{"fieldPath":"dueDate","order":"ASCENDING"}]}
+],"fieldOverrides":[]}

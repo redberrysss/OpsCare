@@ -1,0 +1,47 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function claimsOrg() { return request.auth.token.organizationId; }
+    function claimsRole() { return request.auth.token.role; }
+    function sameOrg(data) { return signedIn() && data.organizationId == claimsOrg(); }
+    function manager() { return claimsRole() in ['manager', 'admin']; }
+    function admin() { return claimsRole() == 'admin'; }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || manager()) && sameOrg(resource.data);
+      allow create: if request.auth.uid == uid && sameOrg(request.resource.data)
+        && request.resource.data.role == 'employee';
+      allow update: if sameOrg(resource.data) && (manager() ||
+        (request.auth.uid == uid && request.resource.data.role == resource.data.role
+          && request.resource.data.organizationId == resource.data.organizationId));
+      allow delete: if admin() && sameOrg(resource.data);
+    }
+    match /tickets/{ticketId} {
+      allow read: if sameOrg(resource.data);
+      allow create: if sameOrg(request.resource.data)
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.status == 'submitted';
+      allow update: if sameOrg(resource.data)
+        && request.resource.data.organizationId == resource.data.organizationId
+        && (manager() || (claimsRole() == 'technician'
+          && resource.data.assignedTechnicianId == request.auth.uid));
+      allow delete: if false;
+    }
+    match /ticket_comments/{id} {
+      allow read: if sameOrg(resource.data);
+      allow create: if sameOrg(request.resource.data) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /ticket_updates/{id} {
+      allow read: if sameOrg(resource.data);
+      allow write: if false;
+    }
+    match /audit_logs/{id} { allow read: if manager() && sameOrg(resource.data); allow write: if false; }
+    match /assets/{id} { allow read: if sameOrg(resource.data); allow write: if manager() && sameOrg(request.resource.data); }
+    match /{collection}/{id} {
+      allow read: if sameOrg(resource.data);
+      allow write: if admin() && sameOrg(request.resource.data);
+    }
+  }
+}
